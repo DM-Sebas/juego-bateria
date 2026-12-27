@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Juego de batería</title>
+<meta name="claude:search" content="Juego de batería para niños pequeños que se usa en un tablet junto a una batería electrónica real. Muestra la batería dibujada con un color por tambor y pedal, y guía cinco juegos cortos (colores, eco, animales, semáforo y canción) y siete ejercicios básicos: pulso, manos, fuerte y suave, recorrido, primer ritmo, pies, y pie con mano. Si se conecta la batería por USB, detecta sus golpes. También trae una pista tipo Guitar Hero con la batería arriba y notas que bajan por carriles. Fondo ciruela oscuro, tambores de colores vivos, voz en español. Clases de batería infantiles, juego de ritmo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2a1740;--floor:#3a2256;--ink:#fff6e4;--sun:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 "Baloo 2","Trebuchet MS",sans-serif;overflow-x:clip}
+button{font:700 18px/1.1 "Baloo 2","Trebuchet MS",sans-serif;color:#2a1740;background:var(--ink);border:0;border-radius:18px;min-height:52px;padding:10px 18px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible,[role=button]:focus-visible{outline:4px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{min-height:100%;height:100%;display:flex;flex-direction:column;background:linear-gradient(var(--bg) 0 68%,var(--floor) 68%)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(16px,3vw) 0}
+h1{margin:0;font-size:clamp(26px,4.4vw,42px);line-height:1.05;font-weight:800}
+header button{flex:none;background:#4b2f6d;color:var(--ink)}
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:2vw;padding:0 max(12px,2vw)}
+#kit{flex:1 1 60%;height:100%;width:100%;max-width:980px;min-height:220px}
+.stage{position:relative}#road{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.app .stage.half #kit{position:absolute;inset:0 0 auto;margin:auto;width:100%;height:50%;min-height:0;max-width:none;z-index:1;pointer-events:none}
+.stage.half .pad{pointer-events:auto}.half .pad.off{opacity:.22}.pad.lit .ring{opacity:1}
+#art{flex:1 1 34%;height:86%;max-height:440px}
+#art svg{width:100%;height:100%}
+.pad{cursor:pointer;transition:opacity .2s;transform-box:fill-box;transform-origin:center}
+.dim .pad{opacity:.2}.dim .pad.on{opacity:1}
+.pad.on .ring{opacity:1}.pad.on{animation:beat .7s ease-in-out infinite}
+.pad.hit .face{fill:#fff}
+.ring{opacity:0}
+@keyframes beat{50%{transform:scale(1.13)}}
+@media(orientation:portrait){.stage{flex-direction:column;gap:0}#kit{flex:1 1 55%}#art{flex:1 1 40%;width:100%}}
+</style>
+<div class="app">
+<header><h1 id="title">Juego de batería</h1><button id="adult">Para el adulto</button><button id="stop" hidden>Terminar</button></header>
+<div class="stage">
+<div id="art" hidden></div>
+<canvas id="road" hidden role="img" aria-label="Pista con notas de colores que bajan hacia los círculos"></canvas>
+<svg id="kit" viewBox="30 20 720 510" role="group" aria-label="Batería: toca un tambor para oírlo"></svg>
+</div>
+<style>
+nav{padding:0 max(16px,3vw) 18px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}nav.six{grid-template-columns:repeat(6,minmax(0,1fr))}nav.eight{grid-template-columns:repeat(8,minmax(0,1fr))}nav.four{grid-template-columns:repeat(4,minmax(0,1fr))}#g-pista{background:#ff8ad0}@media(max-width:1000px){nav.eight{grid-template-columns:repeat(4,minmax(0,1fr))}}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:104px;padding:10px 4px;border-radius:24px}
+nav svg{width:46px;height:46px}
+#g-clase{background:var(--sun)}#g-practicar{background:#7fe0d0}#g-volver{background:#4b2f6d;color:var(--ink)}
+.play{padding:0 max(16px,3vw) 18px;display:flex;align-items:center;gap:16px;min-height:110px}
+.stage.half~.play{min-height:64px;padding-bottom:10px}.stage.half~.play #say{font-size:clamp(22px,3vw,32px)}
+#say{flex:1;margin:0;font-size:clamp(28px,5vw,52px);line-height:1.05;font-weight:800}
+#did{background:var(--sun);font-size:22px;min-height:76px;padding:12px 26px}
+@media(max-width:640px){nav.four{grid-template-columns:repeat(2,minmax(0,1fr))}#g-clase{grid-column:span 2}nav,nav.six,nav.eight{grid-template-columns:repeat(3,minmax(0,1fr))}nav button{min-height:88px;font-size:16px}}
+</style>
+<nav id="menu"></nav>
+<div class="play" id="play" hidden><p id="say" aria-live="polite"></p><button id="did" hidden>¡Lo hizo!</button></div>
+</div>
+
+<style>
+dialog{width:min(620px,94vw);max-height:90vh;overflow:auto;border:0;border-radius:26px;padding:24px;background:var(--ink);color:#2a1740}
+dialog::backdrop{background:#150a22cc}
+dialog h2{margin:0 0 8px;font-size:30px;line-height:1.05}dialog h3{margin:18px 0 4px;font-size:20px;line-height:1.2}
+dialog p,dialog ul{margin:0 0 8px}dialog ul{padding-left:20px}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:12px 0}
+.set label{font-weight:700}
+select{display:block;width:100%;min-height:48px;font:500 17px "Baloo 2",sans-serif;border:2px solid #2a1740;border-radius:12px;padding:6px 10px;background:#fff;color:#2a1740}
+#conn{background:#7fe0d0;width:100%}#mst{overflow-wrap:anywhere}
+#close{background:#2a1740;color:var(--ink);width:100%;margin-top:12px}
+</style>
+<dialog id="dlg" aria-labelledby="dt">
+<h2 id="dt">Para el adulto</h2>
+<div class="set">
+<label for="lvl">Colores en juego<select id="lvl"><option value="2">2 tambores</option><option value="4">4 tambores</option><option value="7">Todo, con platillos</option></select></label>
+<label for="spd">Velocidad<select id="spd"><option value="1.35">Lenta</option><option value="1">Normal</option><option value="0.8">Rápida</option></select></label>
+<label for="ped">Pedales<select id="ped"><option value="1">Con pedales</option><option value="0">Sin pedales</option></select></label>
+<label for="vox">Voz<select id="vox"><option value="1">Con voz</option><option value="0">Sin voz, leo yo</option></select></label>
+</div>
+<h3>Conectar la batería</h3>
+<p>Une la batería al tablet con un cable USB. Si no calza, usa un adaptador USB-C OTG. Después aprieta el botón y acepta el permiso.</p>
+<p id="mst" role="status"><b>Sin conectar.</b> También se puede jugar así.</p>
+<button id="conn">Conectar batería</button>
+<h3>Antes de empezar</h3>
+<ul>
+<li>Pega en cada tambor, platillo y pedal un sticker del color que sale en el dibujo, cerca del borde.</li>
+<li>Para que oiga el juego y la batería en los mismos audífonos, conecta el tablet a la entrada Aux del módulo con un cable de 3,5 mm.</li>
+<li>Pedales: el blanco es el bombo (pie derecho) y el café es el del platillo (pie izquierdo). Baja el piso y acércalos hasta que apoye los dos pies sin resbalarse. Si no alcanza, elige "Sin pedales".</li>
+<li>Prueba tú los audífonos primero y deja el volumen bajo.</li>
+<li>Pon el tablet fuera del alcance de las baquetas.</li>
+</ul>
+<h3>Cómo acompañarla</h3>
+<ul>
+<li>Colores: con la batería conectada, avanza cuando le pega al tambor correcto. Sin conectar, aprieta "¡Lo hizo!" cuando le pegue. Si no, avanza solo.</li>
+<li>Eco: si no repite el número exacto, igual vale. Hazlo tú primero con palmas.</li>
+<li>Animales: exagera los gestos y toca con ella.</li>
+<li>Semáforo: lo difícil es parar. Congélate tú también.</li>
+<li>Canción: no hay forma correcta de tocar. Déjala libre.</li>
+</ul>
+<h3>Los ejercicios de Practicar</h3>
+<ul>
+<li>Primero escucha una vuelta y después toca junto con las luces.</li>
+<li>Pulso: cuenten en voz alta "un, dos, tres, cuatro".</li>
+<li>Manos: la mano que se ilumina es la del mismo lado de ella. No hace falta que sepa cuál es la derecha.</li>
+<li>Recorrido: va de la caja al último tambor. Importa más el orden que la velocidad.</li>
+<li>Primer ritmo: es el más difícil. Si se frustra, toca tú el platillo y ella la caja.</li>
+<li>Pies y Pie y mano: déjalos para cuando el Pulso le salga con la mano.</li>
+<li>Con un ejercicio al día basta. La clase completa parte con uno distinto cada vez.</li>
+</ul>
+<h3>Pista</h3>
+<ul>
+<li>Cada tambor tiene un cable de su color que baja a su carril. Se pega cuando la nota llega al círculo, y ese tambor se ilumina arriba. En "Rock", la barra blanca es el bombo.</li>
+<li>Parte con "Un tambor" en velocidad lenta. "Rock" está pensado para ti.</li>
+<li>Los aciertos se cuentan al tocar la pantalla o, si está conectada, la batería real.</li>
+</ul>
+<p>Si se aburre a los dos minutos, la clase terminó.</p>
+<button id="close">Listo</button>
+</dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const P=[
+{id:'caja',n:'rojo',c:'#f2474b',x:205,y:410,r:80,f:190},
+{id:'tom2',n:'azul',c:'#3f9bff',x:500,y:268,r:68,f:140},
+{id:'tom1',n:'amarillo',c:'#ffd23f',x:345,y:272,r:68,f:180},
+{id:'tom3',n:'verde',c:'#4ccb6b',x:650,y:365,r:74,f:95},
+{id:'hihat',n:'naranjo',c:'#ff9440',x:150,y:232,r:104,cy:1,f:8000},
+{id:'crash',n:'rosado',c:'#ff8ad0',x:285,y:112,r:112,cy:1,f:5000},
+{id:'ride',n:'morado',c:'#b48bff',x:615,y:112,r:110,cy:1,f:6500},
+{id:'bombo',n:'blanco',c:'#fff6e4',x:500,y:440,ped:1},
+{id:'pedal',n:'café',c:'#b9794a',x:370,y:440,ped:1}];
+const by=Object.fromEntries(P.map(p=>[p.id,p]));
+const bar=(a,b,c,d,w=13)=>`<path d="M${a} ${b}L${c} ${d}" stroke="#120820" stroke-width="${w}" stroke-linecap="round"/>`;
+$('kit').innerHTML=`<ellipse cx="400" cy="496" rx="320" ry="20" fill="#1f1030"/>`+bar(290,300,290,490,18)+bar(575,250,575,490,18)+bar(290,330,575,330)+bar(290,330,205,410)+bar(575,330,650,365)+bar(150,232,290,360,9)+bar(285,112,290,300,9)+bar(615,112,575,260,9)+
+P.map(p=>{const y=p.cy?p.r*.5:p.r*.9;if(p.ped)return `<g transform="translate(${p.x} ${p.y})"><g class="pad" id="p-${p.id}" role="button" tabindex="0" aria-label="Pedal ${p.n}">
+<rect class="ring" x="-60" y="-60" width="120" height="122" rx="28" fill="none" stroke="#fff" stroke-width="9"/>
+<path d="M-34 -38H34L50 52H-50Z" fill="#120820" stroke="#120820" stroke-width="14" stroke-linejoin="round"/>
+<path class="face" d="M-32 -42H32L46 38H-46Z" fill="${p.c}" stroke="#4d3b63" stroke-width="5" stroke-linejoin="round"/>
+<path d="M-22 -22H22M-26 0H26M-30 22H30" stroke="#120820" stroke-width="6" stroke-linecap="round" opacity=".35"/></g></g>`;return `<g class="pad" id="p-${p.id}" role="button" tabindex="0" aria-label="${p.cy?'Platillo':'Tambor'} ${p.n}">
+<ellipse class="ring" cx="${p.x}" cy="${p.y}" rx="${p.r+14}" ry="${y+14}" fill="none" stroke="#fff" stroke-width="9"/>
+<ellipse cx="${p.x}" cy="${p.y+(p.cy?5:15)}" rx="${p.r}" ry="${y}" fill="#120820"/>
+${p.cy?'':`<ellipse cx="${p.x}" cy="${p.y}" rx="${p.r}" ry="${y}" fill="#4d3b63"/>`}
+<ellipse class="face" cx="${p.x}" cy="${p.y}" rx="${p.r-(p.cy?0:11)}" ry="${y-(p.cy?0:10)}" fill="${p.c}"/>
+${p.cy?`<ellipse cx="${p.x}" cy="${p.y-4}" rx="26" ry="13" fill="#fff" opacity=".45"/><circle cx="${p.x}" cy="${p.y-8}" r="8" fill="#120820"/>`:`<path d="M${p.x-p.r*.55} ${p.y-y*.3}Q${p.x-p.r*.35} ${p.y-y*.62} ${p.x} ${p.y-y*.62}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".5"/>`}</g>`}).join('');
+
+/* sonido */
+let ac,out,nb;
+function audio(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const k=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=.45;out.connect(k);k.connect(ac.destination);
+nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+if(ac.state!=='running')ac.resume().catch(()=>{})}
+function env(v,t,d){const g=ac.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);g.connect(out);return g}
+function tone(f,d=.3,v=.5,type='sine',end=f,t=ac.currentTime){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d);o.connect(env(v,t,d));o.start(t);o.stop(t+d)}
+function noise(f,d,v,t=ac.currentTime){const s=ac.createBufferSource(),q=ac.createBiquadFilter();s.buffer=nb;q.type='highpass';q.frequency.value=f;s.connect(q);q.connect(env(v,t,d));s.start(t);s.stop(t+d)}
+function hit(id,v=1){audio();const p=by[id];
+if(id==='bombo'){tone(110,.38,1*v,'sine',42);noise(2500,.02,.2*v)}else if(id==='pedal')noise(7000,.06,.3*v);else if(p.cy)noise(p.f,id==='hihat'?.09:.8,.35*v);else{tone(p.f,.3,.8*v,'sine',p.f*.55);if(id==='caja')noise(1800,.16,.4*v)}
+const e=$('p-'+id);e.classList.add('hit');setTimeout(()=>e.classList.remove('hit'),130)}
+const chime=()=>[523,659,784].forEach((f,i)=>tone(f,.35,.3,'triangle',f,ac.currentTime+i*.09));
+
+/* voz y texto */
+const cfg={lvl:'4',spd:'1.35',vox:'1',ped:'1'};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('bateria')||'{}'))}catch(e){}
+function hush(){try{speechSynthesis.cancel()}catch(e){}}
+function say(t,quiet){$('say').textContent=t;if(quiet||cfg.vox!=='1')return;
+try{hush();const u=new SpeechSynthesisUtterance(t.replace(/[¡!]/g,'')),vs=speechSynthesis.getVoices();u.voice=vs.find(v=>/^es.(CL|MX|US|419)/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang))||null;u.lang=u.voice?u.voice.lang:'es-CL';u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+
+/* dibujos */
+const svg=b=>`<svg viewBox="0 0 300 300" aria-hidden="true">${b}</svg>`;
+const eye=(x,y,r=8)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#1c0f2b"/><circle cx="${x+3}" cy="${y-3}" r="${r/3}" fill="#fff"/>`;
+const ART={
+elefante:svg(`<ellipse cx="68" cy="135" rx="62" ry="78" fill="#7f93b8"/><ellipse cx="232" cy="135" rx="62" ry="78" fill="#7f93b8"/><ellipse cx="72" cy="138" rx="40" ry="55" fill="#f4a6b8"/><ellipse cx="228" cy="138" rx="40" ry="55" fill="#f4a6b8"/><ellipse cx="150" cy="130" rx="82" ry="88" fill="#a3b6d8"/><path d="M150 150C150 225 145 262 192 262" fill="none" stroke="#a3b6d8" stroke-width="46" stroke-linecap="round"/><path d="M130 200q20 8 40 0M134 226q18 8 38-2" fill="none" stroke="#7f93b8" stroke-width="5" stroke-linecap="round"/><path d="M112 186q-8 34 -30 36q0-24 8-44z" fill="#fff6e4"/>${eye(115,120,10)}${eye(185,120,10)}`),
+raton:svg(`<path d="M205 220q75 10 62-50" fill="none" stroke="#f4a6b8" stroke-width="9" stroke-linecap="round"/><circle cx="88" cy="105" r="48" fill="#c9b7a6"/><circle cx="212" cy="105" r="48" fill="#c9b7a6"/><circle cx="88" cy="105" r="30" fill="#f4a6b8"/><circle cx="212" cy="105" r="30" fill="#f4a6b8"/><path d="M150 85C215 85 230 150 205 190C185 222 165 236 150 236C135 236 115 222 95 190C70 150 85 85 150 85Z" fill="#e0d1c2"/><circle cx="150" cy="228" r="13" fill="#f2474b"/><path d="M120 212L60 200M120 222L62 232M180 212L240 200M180 222L238 232" stroke="#fff6e4" stroke-width="4" stroke-linecap="round"/>${eye(120,160,10)}${eye(180,160,10)}`),
+gato:svg(`<path d="M75 130L72 48L130 88ZM225 130L228 48L170 88Z" fill="#ff9440"/><path d="M86 105L86 72L112 90ZM214 105L214 72L188 90Z" fill="#f4a6b8"/><ellipse cx="150" cy="165" rx="92" ry="85" fill="#ff9440"/><path d="M150 82v36M122 88l5 28M178 88l-5 28" stroke="#c9641b" stroke-width="9" stroke-linecap="round"/><ellipse cx="150" cy="202" rx="42" ry="30" fill="#fff6e4"/><path d="M95 160q18 16 36 0M169 160q18 16 36 0" fill="none" stroke="#1c0f2b" stroke-width="7" stroke-linecap="round"/><path d="M140 186h20l-10 12z" fill="#f2474b"/><path d="M150 198q-10 14-20 6M150 198q10 14 20 6" fill="none" stroke="#1c0f2b" stroke-width="5" stroke-linecap="round"/><path d="M236 40h26l-26 30h26M272 8h18l-18 21h18" fill="none" stroke="#fff6e4" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>`),
+luz:g=>svg(`<rect x="132" y="230" width="36" height="70" fill="#120820"/><rect x="78" y="10" width="144" height="236" rx="40" fill="#120820"/><circle cx="150" cy="78" r="52" fill="${g?'#54202c':'#ff3b3f'}"/><circle cx="150" cy="184" r="52" fill="${g?'#3fe06c':'#1c4a2b'}"/><path d="${g?'M116 172q8-22 30-24':'M116 66q8-22 30-24'}" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".7"/>`)};
+const art=h=>{$('art').hidden=!h;$('art').innerHTML=h||''};
+
+/* motor de los juegos */
+let run=0;
+const STOP={};
+const wait=(ms,r)=>new Promise((ok,no)=>setTimeout(()=>r===run?ok():no(STOP),ms));
+const sp=()=>+cfg.spd,pick=a=>a[Math.random()*a.length|0],feet=()=>cfg.ped==='1',pads=()=>P.slice(0,+cfg.lvl).concat(feet()?P.slice(7,cfg.lvl==='2'?8:9):[]);
+function light(id){$('kit').classList.toggle('dim',!!id);P.forEach(p=>$('p-'+p.id).classList.toggle('on',p.id===id))}
+let done=null,target=null;
+function finish(){if(done){const d=done;done=null;d(true)}}
+async function colores(r){say('Busca el color');await wait(2000,r);let last;
+for(let i=0;i<8;i++){const p=pick(pads().filter(x=>x!==last));last=p;target=p.id;light(p.id);say(`¡${p.ped?'Pisa':'Pégale'} ${p.ped?'':'a'}${p.ped?'el':'l'} ${p.n}!`);$('did').hidden=false;
+const ok=await Promise.race([new Promise(k=>done=k),wait(8000*sp(),r).then(()=>false)]);if(r!==run)throw STOP;
+done=null;target=null;$('did').hidden=true;light();if(ok){chime();say('¡Bien!')}await wait(1500,r)}}
+async function eco(r){for(let i=0;i<7;i++){const p=pick(pads().filter(x=>!x.cy)),n=i<2?1:i<5?2:3;say('Escucha');await wait(1300,r);light(p.id);
+for(let k=0;k<n;k++){hit(p.id);await wait(560*sp(),r)}
+await wait(300,r);say('¡Ahora tú!');await wait(1500+n*1000*sp(),r);light();say('¡Muy bien!');await wait(1500,r)}}
+async function animales(r){const L=['elefante','raton','gato','elefante','raton','gato','raton','elefante'];
+for(const a of L){art(ART[a]);say(a==='elefante'?'Elefante: ¡lento y fuerte!':a==='raton'?'Ratón: ¡rapidito y suave!':'Shhh, el gato duerme');await wait(2300,r);
+if(a==='gato'){await wait(3000,r);continue}
+const e=a==='elefante',n=e?6:18;for(let k=0;k<n;k++){hit(e?'tom3':'caja',e?1:.25);await wait(e?950:260*sp(),r)}await wait(500,r)}}
+const MEL=[392,0,440,392,330,0,294,0,330,0,392,330,262,0,0,0,294,0,330,294,392,0,440,0,392,330,294,330,262,0,0,0],BASS=[131,98,110,98];
+function step(s){const f=MEL[s%32];if(f)tone(f*1.5,.28,.22,'triangle');if(s%4===0)tone(BASS[(s/8|0)%4],.45,.35,'triangle');if(s%2===0)noise(9000,.04,.08)}
+async function semaforo(r){let s=0;for(let i=0;i<7;i++){art(ART.luz(true));say('¡Verde! ¡Toca!');const n=pick([20,28,36]);for(let k=0;k<n;k++){step(s++);await wait(200*sp(),r)}
+art(ART.luz(false));say('¡Rojo! ¡Quieta!');await wait(3600,r)}}
+async function cancion(r){say('¡Toca como quieras!');await wait(2000,r);const o=['caja','tom1','tom2','tom3'];
+for(let s=0;s<256;s++){step(s);if(s%4===0)light(pick(o.slice(0,Math.min(4,+cfg.lvl)).concat(o[0],feet()?['bombo','bombo']:[])));await wait(200*sp(),r)}light()}
+
+/* ejercicios: [pad, mano (i/d), volumen] */
+const hand=(x,on,c)=>`<g opacity="${on?1:.28}" transform="translate(${x} ${on?22:0})"><path d="M0 200L${x<150?46:-46} 30" stroke="#e8b56a" stroke-width="14" stroke-linecap="round"/><circle cx="${x<150?46:-46}" cy="30" r="12" fill="#e8b56a"/><rect x="-42" y="150" width="84" height="78" rx="34" fill="${c}"/><path d="M-20 168v34M2 166v38M24 168v34" stroke="#2a1740" stroke-width="5" stroke-linecap="round" opacity=".45"/><rect x="-28" y="222" width="56" height="60" rx="14" fill="${c}"/></g>`;
+const hands=m=>svg(hand(72,m==='i','#ffd23f')+hand(228,m==='d','#7fe0d0'));
+const mark=id=>P.forEach(p=>$('p-'+p.id).classList.toggle('on',p.id===id));
+async function drill(r,pat,o){$('kit').classList.add('dim');
+const lap=async v=>{for(const [id,m,q=1] of pat){if(o.hands)art(hands(m));mark(id);hit(id,q*v);await wait(330*sp(),r);mark();if(o.hands)art(hands());await wait(270*sp(),r)}};
+if(o.hands)art(hands());say(o.say);await wait(2600,r);await lap(1);await wait(500,r);
+say(o.you||'¡Ahora juntos!');await wait(1700,r);for(let i=0;i<o.laps;i++)await lap(.45);
+light();say('¡Muy bien!');chime();await wait(1600,r)}
+const x4=(id,m,q)=>Array.from({length:4},()=>[id,m,q]);
+const pulso=async r=>{await drill(r,x4('caja'),{say:'Un golpe con cada luz',laps:6})};
+const manos=async r=>{await drill(r,x4('caja','d'),{say:'Con esta mano',hands:1,laps:2});await drill(r,x4('caja','i'),{say:'Ahora con la otra',hands:1,laps:2});
+await drill(r,[['caja','d'],['caja','i'],['caja','d'],['caja','i']],{say:'Una y después la otra',hands:1,laps:4})};
+const fuerte=async r=>{for(let i=0;i<2;i++){art(ART.elefante);await drill(r,x4('caja','',1),{say:'Fuerte',laps:2});art(ART.raton);await drill(r,x4('caja','',.25),{say:'Suavecito',laps:2})}};
+const recorrido=async r=>{await drill(r,['caja','tom1','tom2','tom3'].map(p=>[p]),{say:'Un golpe en cada tambor',laps:5})};
+const ritmo=async r=>{await drill(r,[['hihat'],['caja'],['hihat'],['caja']],{say:'Platillo, tambor',laps:6})};
+
+const pies=async r=>{await drill(r,x4('bombo'),{say:'Pisa con este pie',laps:3});await drill(r,x4('pedal'),{say:'Ahora con el otro',laps:3});await drill(r,[['bombo'],['pedal'],['bombo'],['pedal']],{say:'Un pie y después el otro',laps:4})};
+const manopie=async r=>{await drill(r,[['bombo'],['caja'],['bombo'],['caja']],{say:'Pie, mano',laps:6})};
+
+/* pista: notas que bajan hasta los circulos */
+const ORD=['hihat','caja','tom1','tom2','tom3'],STEP=.17;
+const beats=(b,ids)=>ids.map((id,i)=>[b*16+i*(16/ids.length),id]).filter(n=>n[1]);
+const SONG={
+uno:()=>[...Array(12)].flatMap((_,b)=>beats(b,b<4?['caja','caja']:b%4===3?['caja','caja']:['caja','caja','caja','caja'])),
+tres:()=>[...Array(12)].flatMap((_,b)=>beats(b,[['caja','caja'],['caja','tom1'],['caja','caja','caja','caja'],['caja','tom1','tom2',0]][b<4?b%2:b%4])),
+rock:()=>[...Array(16)].flatMap((_,b)=>b%4===3?beats(b,['caja','caja','tom1','tom1','tom2','tom2','tom3','tom3']):[...beats(b,Array(8).fill('hihat')),...beats(b,[0,'caja',0,'caja']),...(feet()?beats(b,b%2?['bombo',0,'bombo',0]:['bombo',0,0,0,'bombo','bombo',0,0]):[])])};
+const road=$('road'),cx=road.getContext('2d');let tap=null,hitPad=null;
+function show(on){road.hidden=!on;road.parentNode.classList.toggle('half',on);if(!on){tap=hitPad=null;P.forEach(p=>$('p-'+p.id).classList.remove('off','lit'))}}
+road.addEventListener('pointerdown',e=>{if(tap)tap(e.offsetX,e.offsetY)});
+const pista=k=>async r=>{
+const st=STEP*sp(),look=2.6,notes=SONG[k]().map(([s,id])=>({s,id})).sort((a,b)=>a.s-b.s);
+const lanes=ORD.filter(id=>notes.some(n=>n.id===id)),last=notes[notes.length-1].s,flash={},pops=[];
+let pts=0,next=0,t0=0,W=1,H=1,now=-9;
+say('Pega cuando llegue al círculo');light();show(true);P.forEach(p=>$('p-'+p.id).classList.toggle('off',!notes.some(n=>n.id===p.id)));t0=ac.currentTime+3.4;notes.forEach(n=>n.t=t0+n.s*st);
+const N=lanes.length,geo=()=>({hy:H*.86,ty:H*.56,lw:Math.min(W*.86/N,H*.3,210)});
+const at=z=>{const q=1/(1+z),q1=.5,g=geo();return{k:q,y:g.ty+(g.hy-g.ty)*(q-q1)/(1-q1)}};
+const lx=(i,k)=>W/2+(i-(N-1)/2)*geo().lw*k;
+const score=id=>{const n=notes.find(n=>!n.ok&&n.id===id&&Math.abs(n.t-now)<.28);flash[id]=now;if(n){n.ok=1;pts++;pops.push({id,t:now});say(pts+(pts===1?' acierto':' aciertos'),true)}};
+hitPad=score;let pin={};
+tap=(x,y)=>{const g=geo(),low=y>g.hy+g.lw*.3&&feet()&&k==='rock',i=Math.max(0,Math.min(N-1,Math.round((x-W/2)/g.lw+(N-1)/2))),id=low?'bombo':lanes[i];hit(id);score(id)};
+const quad=(x1,x2,za,zb,c)=>{const a=at(za),b=at(zb);cx.fillStyle=c;cx.beginPath();cx.moveTo(W/2+x1*a.k,a.y);cx.lineTo(W/2+x2*a.k,a.y);cx.lineTo(W/2+x2*b.k,b.y);cx.lineTo(W/2+x1*b.k,b.y);cx.fill()};
+const disc=(x,y,R,c,a=1)=>{cx.globalAlpha=a;cx.fillStyle='#120820';cx.beginPath();cx.ellipse(x,y+R*.16,R,R*.62,0,0,7);cx.fill();cx.fillStyle=c;cx.beginPath();cx.ellipse(x,y,R,R*.62,0,0,7);cx.fill();cx.fillStyle='#fff';cx.globalAlpha=a*.5;cx.beginPath();cx.ellipse(x-R*.2,y-R*.24,R*.42,R*.15,-.2,0,7);cx.fill();cx.globalAlpha=1};
+await new Promise((ok,no)=>{const frame=()=>{if(r!==run)return no(STOP);
+const d=Math.min(2,devicePixelRatio||1),w=road.clientWidth,h=road.clientHeight;if(w!==W||h!==H||road.width!==Math.round(w*d)){W=w;H=h;road.width=Math.round(w*d);road.height=Math.round(h*d);const o=road.getBoundingClientRect();pin={};for(const id of [...lanes,'bombo']){const b=$('p-'+id).querySelector('.face').getBoundingClientRect();pin[id]=[b.x+b.width/2-o.x,b.y+b.height/2-o.y]}}
+cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,W,H);
+const ct=ac.currentTime;now=ct-(ac.outputLatency||0);
+while(t0+next*st<ct+.12&&next<=last+12){const t=Math.max(ct,t0+next*st),m=MEL[next%32];if(next>=0){if(m)tone(m*1.5,.28,.2,'triangle',m*1.5,t);if(next%4===0){const b=BASS[(next/8|0)%4];tone(b,.4,.32,'triangle',b,t);noise(9000,.04,.1,t)}}next++}
+const g=geo(),hw=g.lw*N/2,near=-.12,lit=id=>now-(flash[id]??-9)<.22;
+P.forEach(p=>$('p-'+p.id).classList.toggle('lit',lit(p.id)));
+const wire=(id,x)=>{const [a,b]=pin[id],y=g.ty+2;cx.strokeStyle=lit(id)?'#fff':by[id].c;cx.lineWidth=lit(id)?11:6;cx.lineCap='round';cx.beginPath();cx.moveTo(a,b);cx.bezierCurveTo(a,(b+y)/2+20,x,(b+y)/2,x,y);cx.stroke()};
+if(notes.some(n=>n.id==='bombo'))wire('bombo',W/2+g.lw*.25);lanes.forEach((id,i)=>wire(id,lx(i,.5)));
+quad(-hw,hw,near,1,'#160a26');
+for(let i=0;i<N;i++){const a=-hw+i*g.lw,id=lanes[i],on=now-(flash[id]??-9)<.18;cx.globalAlpha=on?.45:.13;quad(a+3,a+g.lw-3,near,1,by[id].c);cx.globalAlpha=1}
+for(let b=Math.ceil((now-t0)/st/4);;b++){const z=(t0+b*4*st-now)/look;if(z>1)break;if(z>=0)quad(-hw,hw,z,Math.min(1,z+.008),'#5b4478')}
+quad(-hw-7,-hw,near,1,'#fff6e4');quad(hw,hw+7,near,1,'#fff6e4');
+lanes.forEach((id,i)=>{const R=g.lw*.4,on=now-(flash[id]??-9)<.18;cx.lineWidth=on?12:7;cx.strokeStyle=on?'#fff':by[id].c;cx.fillStyle='#2a1740';cx.beginPath();cx.ellipse(lx(i,1),g.hy,R,R*.62,0,0,7);cx.fill();cx.stroke()});
+for(let j=notes.length;j--;){const n=notes[j];
+if(ct>=n.t&&!n.p){n.p=1;if(!n.ok){hit(n.id,.35);flash[n.id]=now}}
+const z=(n.t-now)/look;if(n.ok||z>1||z<-.07)continue;
+if(n.id==='bombo'){quad(-hw,hw,z-.012,z+.018,'#fff6e4');continue}
+const q=at(z);disc(lx(lanes.indexOf(n.id),q.k),q.y,g.lw*(k==='rock'?.25:.36)*q.k,by[n.id].c,z<0?1+z/.07:1)}
+for(const p of pops){const a=(now-p.t)/.45;if(a>1)continue;const x=p.id==='bombo'?W/2:lx(lanes.indexOf(p.id),1);cx.strokeStyle='#ffd23f';cx.globalAlpha=1-a;cx.lineWidth=7;cx.lineCap='round';for(let i=0;i<8;i++){const u=i*Math.PI/4,R=g.lw*(.42+a*.25);cx.beginPath();cx.moveTo(x+Math.cos(u)*R,g.hy+Math.sin(u)*R*.7);cx.lineTo(x+Math.cos(u)*(R+16),g.hy+Math.sin(u)*(R+16)*.7);cx.stroke()}cx.globalAlpha=1}
+if(now>t0+(last+8)*st)return ok();requestAnimationFrame(frame)};frame()});
+if(r!==run)throw STOP;show(false)};
+
+const ic=b=>`<svg viewBox="0 0 48 48" aria-hidden="true">${b}</svg>`;
+const G=[
+['clase','Clase completa',ic('<circle cx="24" cy="24" r="22" fill="#2a1740"/><path d="M18 13L36 24L18 35Z" fill="#ffd23f"/>')],
+['colores','Colores',ic('<circle cx="15" cy="15" r="12" fill="#f2474b"/><circle cx="34" cy="17" r="12" fill="#3f9bff"/><circle cx="24" cy="34" r="12" fill="#ffb800"/>'),colores],
+['eco','Eco',ic('<circle cx="10" cy="24" r="7" fill="#f2474b"/><path d="M22 14q8 10 0 20M30 8q13 16 0 32M38 3q17 21 0 42" fill="none" stroke="#2a1740" stroke-width="4" stroke-linecap="round"/>'),eco],
+['animales','Animales',ART.raton,animales],
+['semaforo','Semáforo',ART.luz(true),semaforo],
+['cancion','Canción',ic('<path d="M17 36V9L40 5V31" fill="none" stroke="#2a1740" stroke-width="5"/><ellipse cx="12" cy="37" rx="8" ry="6" fill="#f2474b"/><ellipse cx="35" cy="32" rx="8" ry="6" fill="#3f9bff"/>'),cancion]];
+const dr=(x,y,c,q=9)=>`<circle cx="${x}" cy="${y}" r="${q}" fill="${c}" stroke="#2a1740" stroke-width="3"/>`;
+const X=[
+['pulso','Pulso',ic([8,19,30,41].map(x=>dr(x,24,'#f2474b',4.5)).join('')),pulso],
+['manos','Manos',hands('d').replace(/opacity="\.28"/g,'opacity="1"'),manos],
+['fuerte','Fuerte y suave',ic(dr(17,24,'#f2474b',14)+dr(40,24,'#f2474b',5)),fuerte],
+['recorrido','Recorrido',ic(dr(9,34,'#f2474b',7)+dr(18,15,'#ffd23f',7)+dr(33,15,'#3f9bff',7)+dr(40,33,'#4ccb6b',7)),recorrido],
+['ritmo','Primer ritmo',ic('<ellipse cx="24" cy="13" rx="20" ry="8" fill="#ff9440" stroke="#2a1740" stroke-width="3"/>'+dr(24,35,'#f2474b',10)),ritmo],
+['pies','Pies',ic('<path d="M7 10H17L21 38H3ZM31 10H41L45 38H27Z" fill="#b9794a" stroke="#2a1740" stroke-width="3" stroke-linejoin="round"/><path d="M31 10H41L45 38H27Z" fill="#fff" stroke="#2a1740" stroke-width="3" stroke-linejoin="round"/>'),pies,1],
+['manopie','Pie y mano',ic('<path d="M29 14H41L45 40H25Z" fill="#fff" stroke="#2a1740" stroke-width="3" stroke-linejoin="round"/>'+dr(13,26,'#f2474b',10)),manopie,1]];
+const Z=[
+['uno','Un tambor',ic(dr(24,24,'#f2474b',15)),pista('uno')],
+['tres','Tres tambores',ic(dr(10,30,'#f2474b',8)+dr(24,17,'#ffd23f',8)+dr(38,30,'#3f9bff',8)),pista('tres')],
+['rock','Rock (adulto)',ic('<path d="M28 3L10 27H22L18 45L38 19H26Z" fill="#ff9440" stroke="#2a1740" stroke-width="3" stroke-linejoin="round"/>'),pista('rock')]];
+const XS=()=>X.filter(x=>feet()||!x[4]);
+const M=[G[0],['practicar','Practicar',ic('<path d="M9 41L35 9M39 41L13 9" stroke="#2a1740" stroke-width="5" stroke-linecap="round"/><circle cx="36" cy="8" r="5" fill="#2a1740"/><circle cx="12" cy="8" r="5" fill="#2a1740"/>')],['pista','Pista',ic('<path d="M18 4H30L45 44H3Z" fill="#2a1740"/>'+dr(24,12,'#ffd23f',4)+dr(18,24,'#f2474b',6)+dr(32,35,'#3f9bff',8))],...G.slice(1)];
+const back=['volver','Volver',ic('<path d="M28 10L14 24L28 38" fill="none" stroke="#fff6e4" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>')];
+let sub=false;
+function menu(){$('menu').className=sub==='pista'?'four':!sub||feet()?'eight':'six';for(const p of P.slice(7))$('p-'+p.id).style.display=feet()?'':'none';$('menu').innerHTML=(sub?[back,...(sub==='pista'?Z:XS())]:M).map(g=>`<button id="g-${g[0]}">${g[2]}${g[1]}</button>`).join('');$('title').textContent=sub==='pista'?'Pista':sub?'Practicar':'Juego de batería'}
+menu();
+let lock=null;
+function home(){run++;show(false);done=target=null;hush();light();art();$('did').hidden=$('play').hidden=$('stop').hidden=true;$('menu').hidden=$('adult').hidden=false;menu();if(lock){lock.release().catch(()=>{});lock=null}}
+function nextX(){const X=XS();let i=0;try{i=(+localStorage.getItem('bateria-ej')||0)%X.length;localStorage.setItem('bateria-ej',i+1)}catch(e){i=Math.random()*X.length|0}return X[i]}
+async function start(id){audio();const r=++run,list=id==='clase'?[nextX(),...G.slice(1)]:[...G,...X,...Z].filter(g=>g[0]===id);
+$('menu').hidden=$('adult').hidden=true;$('play').hidden=$('stop').hidden=false;
+try{navigator.wakeLock?.request('screen').then(l=>{if(r===run)lock=l;else l.release()}).catch(()=>{})}catch(e){}
+try{for(const g of list){$('title').textContent=g[1];art();light();say(g[1]);await wait(1700,r);await g[3](r)}
+art();light();$('title').textContent='¡Bravo!';say('¡Bravo!');for(const p of P){hit(p.id,.6);await wait(170,r)}chime();await wait(3500,r);home()}
+catch(e){if(e!==STOP)throw e}}
+$('menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.id.slice(2);if(id==='practicar'||id==='pista'||id==='volver'){sub=id==='volver'?false:id;menu()}else start(id)});
+$('stop').addEventListener('click',home);$('did').addEventListener('click',finish);
+P.forEach(p=>{const e=$('p-'+p.id),f=()=>{hit(p.id);if(hitPad)hitPad(p.id);if(target===p.id)finish()};e.addEventListener('pointerdown',f);e.addEventListener('keydown',k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();f()}})});
+
+/* bateria real por USB (MIDI): nota -> tambor. El modulo ya suena, aqui solo se ilumina */
+const NOTE={38:'caja',37:'caja',40:'caja',48:'tom1',50:'tom1',45:'tom2',47:'tom2',43:'tom3',41:'tom3',58:'tom3',42:'hihat',46:'hihat',22:'hihat',26:'hihat',49:'crash',52:'crash',55:'crash',57:'crash',51:'ride',53:'ride',59:'ride',36:'bombo',35:'bombo',44:'pedal'};
+let midi=null;
+const mst=(b,s)=>{const e=document.createElement('b');e.textContent=b+' ';$('mst').replaceChildren(e,s)};
+function onMidi(e){const [s,n,v]=e.data;if((s&0xf0)!==0x90||!v)return;const id=NOTE[n];if(!id)return;
+const c=$('p-'+id).classList;c.add('hit');setTimeout(()=>c.remove('hit'),130);
+if(hitPad)hitPad(id);if(target===id)finish();
+if($('dlg').open)mst('¡Funciona!','Último golpe: '+by[id].n+'.')}
+function ports(){const L=[...midi.inputs.values()].filter(i=>i.state==='connected');L.forEach(i=>{i.onmidimessage=onMidi});
+if(L.length)mst('Conectada:',L.map(i=>i.name.trim()).join(', ')+'. Pega en un tambor para probar.');else mst('No veo la batería.','Revisa el cable y que esté encendida. Se conecta sola al enchufarla.')}
+const framed=()=>{try{return document.featurePolicy?!document.featurePolicy.allowsFeature('midi'):false}catch(e){return false}};
+let tries=0;
+async function connect(){const k=++tries,b=$('conn');b.textContent='Buscando…';mst('Buscando la batería…','Si aparece un permiso, acéptalo.');
+const slow=setTimeout(()=>{if(k===tries)mst('El navegador no responde.','Busca un aviso de permiso arriba, junto a la dirección. Si no hay ninguno, abre el juego directamente en Chrome.')},6000);
+await new Promise(f=>setTimeout(f,400));await link();clearTimeout(slow);if(k===tries)b.textContent='Probar otra vez'}
+async function link(){if(framed())return mst('Bloqueado por Claude.','Aquí dentro no se puede leer la batería, aunque esté bien conectada. Abre el archivo del juego directamente en Chrome.');
+if(!navigator.requestMIDIAccess)return mst('Este navegador no puede leer la batería.','En Android, abre el juego en Chrome.');
+try{midi=await navigator.requestMIDIAccess();midi.onstatechange=ports;ports()}
+catch(e){framed()?mst('Esta página no tiene permiso para leer la batería.','Claude bloquea la conexión USB aquí. El juego funciona igual sin conectar.'):mst('No se pudo conectar.','Permite los dispositivos MIDI para este sitio en Chrome y prueba otra vez. ('+e.name+')')}}
+$('conn').addEventListener('click',connect);
+if(framed())mst('Esta página no tiene permiso para leer la batería.','Claude bloquea la conexión USB aquí. El juego funciona igual sin conectar.');
+else try{navigator.permissions.query({name:'midi'}).then(p=>{if(p.state==='granted')connect()}).catch(()=>{})}catch(e){}
+$('adult').addEventListener('click',()=>$('dlg').showModal());$('close').addEventListener('click',()=>$('dlg').close());
+for(const k of ['lvl','spd','vox','ped']){$(k).value=cfg[k];$(k).addEventListener('change',()=>{cfg[k]=$(k).value;if(k==='ped')menu();try{localStorage.setItem('bateria',JSON.stringify(cfg))}catch(e){}})}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('play').hidden)home()});
+}
+</script>
+</body>
+</html>
