@@ -78,15 +78,20 @@ select{display:block;width:100%;min-height:48px;font:500 17px "Baloo 2",sans-ser
 <label for="spd">Velocidad<select id="spd"><option value="1.35">Lenta</option><option value="1">Normal</option><option value="0.8">Rápida</option></select></label>
 <label for="ped">Pedales<select id="ped"><option value="1">Con pedales</option><option value="0">Sin pedales</option></select></label>
 <label for="vox">Voz<select id="vox"><option value="1">Con voz</option><option value="0">Sin voz, leo yo</option></select></label>
+<label for="son">Golpes de ejemplo<select id="son"><option value="0">Suenan en el tablet</option><option value="1">Suenan en la batería</option></select></label>
 </div>
 <h3>Conectar la batería</h3>
 <p>Une la batería al tablet con un cable USB. Si no calza, usa un adaptador USB-C OTG. Después aprieta el botón y acepta el permiso.</p>
 <p id="mst" role="status"><b>Sin conectar.</b> También se puede jugar así.</p>
 <button id="conn">Conectar batería</button>
+<h3>Que suene por la batería</h3>
+<ul>
+<li>Todo el sonido (voz, música y golpes): une la salida de audífonos del tablet a la entrada Aux In del módulo con un cable de 3,5 mm. Si el tablet no tiene salida de audífonos, necesitas un adaptador USB-C que tenga audio y USB a la vez.</li>
+<li>Solo los golpes de ejemplo, sin cable extra: elige "Suenan en la batería" arriba. Deberías oír tres golpes. Si no suena nada, tu módulo no lo permite: vuelve a "Suenan en el tablet".</li>
+</ul>
 <h3>Antes de empezar</h3>
 <ul>
 <li>Pega en cada tambor, platillo y pedal un sticker del color que sale en el dibujo, cerca del borde.</li>
-<li>Para que oiga el juego y la batería en los mismos audífonos, conecta el tablet a la entrada Aux del módulo con un cable de 3,5 mm.</li>
 <li>Pedales: el blanco es el bombo (pie derecho) y el café es el del platillo (pie izquierdo). Baja el piso y acércalos hasta que apoye los dos pies sin resbalarse. Si no alcanza, elige "Sin pedales".</li>
 <li>Prueba tú los audífonos primero y deja el volumen bajo.</li>
 <li>Pon el tablet fuera del alcance de las baquetas.</li>
@@ -155,12 +160,12 @@ function env(v,t,d){const g=ac.createGain();g.gain.setValueAtTime(v,t);g.gain.ex
 function tone(f,d=.3,v=.5,type='sine',end=f,t=ac.currentTime){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d);o.connect(env(v,t,d));o.start(t);o.stop(t+d)}
 function noise(f,d,v,t=ac.currentTime){const s=ac.createBufferSource(),q=ac.createBiquadFilter();s.buffer=nb;q.type='highpass';q.frequency.value=f;s.connect(q);q.connect(env(v,t,d));s.start(t);s.stop(t+d)}
 function hit(id,v=1){audio();const p=by[id];
-if(id==='bombo'){tone(110,.38,1*v,'sine',42);noise(2500,.02,.2*v)}else if(id==='pedal')noise(7000,.06,.3*v);else if(p.cy)noise(p.f,id==='hihat'?.09:.8,.35*v);else{tone(p.f,.3,.8*v,'sine',p.f*.55);if(id==='caja')noise(1800,.16,.4*v)}
+if(cfg.son==='1'&&send(id,v)){}else if(id==='bombo'){tone(110,.38,1*v,'sine',42);noise(2500,.02,.2*v)}else if(id==='pedal')noise(7000,.06,.3*v);else if(p.cy)noise(p.f,id==='hihat'?.09:.8,.35*v);else{tone(p.f,.3,.8*v,'sine',p.f*.55);if(id==='caja')noise(1800,.16,.4*v)}
 const e=$('p-'+id);e.classList.add('hit');setTimeout(()=>e.classList.remove('hit'),130)}
 const chime=()=>[523,659,784].forEach((f,i)=>tone(f,.35,.3,'triangle',f,ac.currentTime+i*.09));
 
 /* voz y texto */
-const cfg={lvl:'4',spd:'1.35',vox:'1',ped:'1'};
+const cfg={lvl:'4',spd:'1.35',vox:'1',ped:'1',son:'0'};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('bateria')||'{}'))}catch(e){}
 function hush(){try{speechSynthesis.cancel()}catch(e){}}
 function say(t,quiet){$('say').textContent=t;if(quiet||cfg.vox!=='1')return;
@@ -311,8 +316,14 @@ P.forEach(p=>{const e=$('p-'+p.id),f=()=>{hit(p.id);if(hitPad)hitPad(p.id);if(ta
 /* bateria real por USB (MIDI): nota -> tambor. El modulo ya suena, aqui solo se ilumina */
 const NOTE={38:'caja',37:'caja',40:'caja',48:'tom1',50:'tom1',45:'tom2',47:'tom2',43:'tom3',41:'tom3',58:'tom3',42:'hihat',46:'hihat',22:'hihat',26:'hihat',49:'crash',52:'crash',55:'crash',57:'crash',51:'ride',53:'ride',59:'ride',36:'bombo',35:'bombo',44:'pedal'};
 let midi=null;
+/* golpes de ejemplo hacia el modulo (canal 10). Algunos modulos devuelven lo que reciben: ese eco se ignora */
+const OUT={caja:38,tom1:48,tom2:45,tom3:43,hihat:42,crash:49,ride:51,bombo:36,pedal:44},sent={};
+function send(id,v){if(!midi)return false;const L=[...midi.outputs.values()].filter(o=>o.state==='connected'),I=[...midi.inputs.values()].filter(i=>i.state==='connected').map(i=>i.name),o=L.find(o=>I.includes(o.name))||L[0];if(!o)return false;
+const n=OUT[id],q=Math.max(1,Math.min(127,Math.round(v*110)));try{o.send([0x99,n,q]);o.send([0x89,n,0],performance.now()+120)}catch(e){return false}
+sent[n]=[q,performance.now()];return true}
 const mst=(b,s)=>{const e=document.createElement('b');e.textContent=b+' ';$('mst').replaceChildren(e,s)};
 function onMidi(e){const [s,n,v]=e.data;if((s&0xf0)!==0x90||!v)return;const id=NOTE[n];if(!id)return;
+if(sent[n]&&sent[n][0]===v&&performance.now()-sent[n][1]<60)return;
 const c=$('p-'+id).classList;c.add('hit');setTimeout(()=>c.remove('hit'),130);
 if(hitPad)hitPad(id);if(target===id)finish();
 if($('dlg').open)mst('¡Funciona!','Último golpe: '+by[id].n+'.')}
@@ -331,7 +342,7 @@ $('conn').addEventListener('click',connect);
 if(framed())mst('Esta página no tiene permiso para leer la batería.','Claude bloquea la conexión USB aquí. El juego funciona igual sin conectar.');
 else try{navigator.permissions.query({name:'midi'}).then(p=>{if(p.state==='granted')connect()}).catch(()=>{})}catch(e){}
 $('adult').addEventListener('click',()=>$('dlg').showModal());$('close').addEventListener('click',()=>$('dlg').close());
-for(const k of ['lvl','spd','vox','ped']){$(k).value=cfg[k];$(k).addEventListener('change',()=>{cfg[k]=$(k).value;if(k==='ped')menu();try{localStorage.setItem('bateria',JSON.stringify(cfg))}catch(e){}})}
+for(const k of ['lvl','spd','vox','ped','son']){$(k).value=cfg[k];$(k).addEventListener('change',()=>{cfg[k]=$(k).value;if(k==='ped')menu();if(k==='son'&&cfg.son==='1'){if(!midi)mst('Primero conecta la batería.','Mientras tanto, los golpes suenan en el tablet.');else [0,350,700].forEach(t=>setTimeout(()=>hit('caja'),t))}try{localStorage.setItem('bateria',JSON.stringify(cfg))}catch(e){}})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('play').hidden)home()});
 }
 </script>
